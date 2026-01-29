@@ -1,0 +1,171 @@
+--// PEPPER HUB 🌶 | Camera Aim Fly + Hover (Mobile)
+--// LocalScript | StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+--==================== CHARACTER ====================--
+local function setupCharacter()
+    local char = player.Character or player.CharacterAdded:Wait()
+    local hum = char:WaitForChild("Humanoid")
+    local root = char:WaitForChild("HumanoidRootPart")
+    return char, hum, root
+end
+
+local character, humanoid, rootPart = setupCharacter()
+
+player.CharacterAdded:Connect(function()
+    character, humanoid, rootPart = setupCharacter()
+end)
+
+--==================== STATE ====================--
+local flying = false
+local flySpeed = 70
+
+--==================== BODY MOVERS ====================--
+local velocity = Instance.new("BodyVelocity")
+velocity.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+velocity.Velocity = Vector3.zero
+
+local gyro = Instance.new("BodyGyro")
+gyro.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
+gyro.P = 6000
+
+--==================== GUI ====================--
+local gui = Instance.new("ScreenGui")
+gui.Name = "PepperHubGUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+--==================== WELCOME ====================--
+local welcome = Instance.new("Frame", gui)
+welcome.Size = UDim2.fromScale(1,1)
+welcome.BackgroundColor3 = Color3.fromRGB(20,0,0)
+
+local title = Instance.new("TextLabel", welcome)
+title.Size = UDim2.fromScale(1,0.25)
+title.Position = UDim2.fromScale(0,0.25)
+title.BackgroundTransparency = 1
+title.Text = "PEPPER HUB 🌶"
+title.TextScaled = true
+title.Font = Enum.Font.GothamBlack
+title.TextColor3 = Color3.fromRGB(255,70,70)
+
+local subtitle = Instance.new("TextLabel", welcome)
+subtitle.Size = UDim2.fromScale(1,0.15)
+subtitle.Position = UDim2.fromScale(0,0.48)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "Camera Aim Glider\nMobile • Hover • Smooth"
+subtitle.TextScaled = true
+subtitle.Font = Enum.Font.Gotham
+subtitle.TextColor3 = Color3.fromRGB(255,200,200)
+
+local continueBtn = Instance.new("TextButton", welcome)
+continueBtn.Size = UDim2.fromScale(0.55,0.1)
+continueBtn.Position = UDim2.fromScale(0.225,0.72)
+continueBtn.Text = "🌶 CONTINUE 🌶"
+continueBtn.TextScaled = true
+continueBtn.Font = Enum.Font.GothamBold
+continueBtn.BackgroundColor3 = Color3.fromRGB(180,0,0)
+continueBtn.TextColor3 = Color3.new(1,1,1)
+
+--==================== FLY PANEL ====================--
+local panel = Instance.new("Frame", gui)
+panel.Size = UDim2.new(0,300,0,160)
+panel.Position = UDim2.new(0.05,0,0.6,0)
+panel.BackgroundColor3 = Color3.fromRGB(25,0,0)
+panel.Visible = false
+panel.Active = true
+panel.Draggable = true
+
+local header = Instance.new("TextLabel", panel)
+header.Size = UDim2.new(1,0,0,40)
+header.BackgroundTransparency = 1
+header.Text = "FLY PANEL 🌶"
+header.TextScaled = true
+header.Font = Enum.Font.GothamBold
+header.TextColor3 = Color3.fromRGB(255,90,90)
+
+local toggle = Instance.new("TextButton", panel)
+toggle.Size = UDim2.new(0.9,0,0,50)
+toggle.Position = UDim2.new(0.05,0,0.35,0)
+toggle.Text = "FLY : OFF"
+toggle.TextScaled = true
+toggle.Font = Enum.Font.GothamBold
+toggle.BackgroundColor3 = Color3.fromRGB(120,0,0)
+toggle.TextColor3 = Color3.new(1,1,1)
+
+local hideBtn = Instance.new("TextButton", panel)
+hideBtn.Size = UDim2.new(0.35,0,0,35)
+hideBtn.Position = UDim2.new(0.325,0,0.75,0)
+hideBtn.Text = "HIDE"
+hideBtn.TextScaled = true
+hideBtn.Font = Enum.Font.Gotham
+hideBtn.BackgroundColor3 = Color3.fromRGB(90,0,0)
+hideBtn.TextColor3 = Color3.new(1,1,1)
+
+local reopen = Instance.new("TextButton", gui)
+reopen.Size = UDim2.new(0,120,0,35)
+reopen.Position = UDim2.new(0.05,0,0.9,0)
+reopen.Text = "OPEN 🌶"
+reopen.TextScaled = true
+reopen.Visible = false
+reopen.BackgroundColor3 = Color3.fromRGB(160,0,0)
+reopen.TextColor3 = Color3.new(1,1,1)
+
+--==================== BUTTON LOGIC ====================--
+continueBtn.MouseButton1Click:Connect(function()
+    pcall(function()
+        setclipboard("https://discord.gg/CJzZdhTadK")
+    end)
+    welcome:Destroy()
+    panel.Visible = true
+end)
+
+toggle.MouseButton1Click:Connect(function()
+    flying = not flying
+    toggle.Text = flying and "FLY : ON" or "FLY : OFF"
+    toggle.BackgroundColor3 = flying and Color3.fromRGB(0,170,90) or Color3.fromRGB(120,0,0)
+
+    if flying then
+        velocity.Parent = rootPart
+        gyro.Parent = rootPart
+        humanoid.PlatformStand = true
+    else
+        velocity.Parent = nil
+        gyro.Parent = nil
+        humanoid.PlatformStand = false
+        rootPart.Velocity = Vector3.zero
+    end
+end)
+
+hideBtn.MouseButton1Click:Connect(function()
+    panel.Visible = false
+    reopen.Visible = true
+end)
+
+reopen.MouseButton1Click:Connect(function()
+    panel.Visible = true
+    reopen.Visible = false
+end)
+
+--==================== CAMERA AIM FLY + HOVER ====================--
+RS.RenderStepped:Connect(function()
+    if not flying or not humanoid or not rootPart then return end
+
+    gyro.CFrame = camera.CFrame
+
+    if humanoid.MoveDirection.Magnitude > 0 then
+        -- 🔥 FLY WHERE CAMERA IS POINTING
+        local camDir = camera.CFrame.LookVector
+        velocity.Velocity = camDir.Unit * flySpeed
+    else
+        -- 🛑 PERFECT HOVER
+        velocity.Velocity = Vector3.zero
+    end
+end)
+
